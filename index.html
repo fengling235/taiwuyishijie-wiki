@@ -11,6 +11,7 @@
   --gold:#c9a86a; --gold-dim:#8f7a52; --red:#de5a4e; --green:#7ec97e;
   --text:#e8e0d0; --text-dim:#a89c86; --text-faint:#6e6452;
   --r-common:#9aa7b5; --r-rare:#5fa8d6; --r-epic:#b07fe0; --r-legend:#e0a94a;
+  --r-mythic:#ff5f6d;
 }
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{height:100%}
@@ -71,6 +72,7 @@ table.tb tr:hover td{background:#c9a86a08}
 .badge.r2{color:var(--r-rare);border-color:var(--r-rare)}
 .badge.r3{color:var(--r-epic);border-color:var(--r-epic)}
 .badge.r4{color:var(--r-legend);border-color:var(--r-legend)}
+.badge.r5{color:var(--r-mythic);border-color:var(--r-mythic)}
 .badge.x{border-style:dashed;color:var(--text-dim);background:#c9a86a10}
 .badge.x::before{content:"✦";margin-right:3px;font-size:10px}
 .badge.own{color:var(--gold);border-color:var(--gold)}
@@ -267,7 +269,7 @@ details.rawdata summary:hover{color:var(--gold)}
     <div id="content"></div>
   </main>
 </div>
-<script src="data.js?v=20261103"></script>
+<script src="data.js?v=20261130"></script>
 <script>
 "use strict";
 const D = WIKI_DATA;
@@ -429,7 +431,7 @@ function pgHome(c){
   const p = el("div","panel",
     "<div class='sec-title' style='margin-top:6px'>世界观</div>"+
     "<p style='color:var(--text-dim)'>"+rich("伏虞剑与相枢大战后，天地破碎。\n传说唯有集齐十柄神剑，方能镇世救劫。")+"</p>"+
-    "<div class='sec-title'>难度：灾祸</div><p style='color:var(--text-dim)'>游戏共 6 档「灾祸」难度（灾祸一 ~ 灾祸六），支持 1~4 人联机，经验需求随人数上浮（见「升级经验」）。</p>");
+    "<div class='sec-title'>难度：灾祸</div><p style='color:var(--text-dim)'>游戏共 8 档「灾祸」难度（灾祸一 ~ 灾祸八）外加随深度无限变强的「无尽深渊」，支持 1~4 人联机，经验需求随人数上浮（见「升级经验」）。</p>");
   c.appendChild(p);
   const quick = el("div","panel");
   quick.appendChild(el("div","sec-title","从哪里看起"));
@@ -472,6 +474,14 @@ function skillOwner(id){
 function pgSkills(c, _arg, query){
   query = query||{};
   pageHead(c,"功法图鉴","共 "+D.skills.length+" 门功法 · 默认按人物顺序排列（每人5门连排） · 点击类型标签可组合筛选（满足全部所选类型）· 搜索覆盖升级/进化效果文本，适合研究构筑");
+  if(D.skill_seal){
+    const ss = D.skill_seal;
+    c.appendChild(el("div","panel","<div class='sec-title' style='margin-top:0'>功法封印（屏蔽）</div>"+
+      "<ul style='color:var(--text-dim);padding-left:18px;line-height:2;margin:0'>"+
+      "<li>解锁 <b style='color:var(--gold)'>"+esc(ss.unlock_chars)+" 个角色</b>后开启；被封印的功法不会再出现在战斗内的升级候选里。</li>"+
+      "<li>基础可封印 <b style='color:var(--gold)'>"+esc(ss.base)+" 门</b>，可在局外花银钱扩容 "+(ss.ups||[]).length+" 次（每次上限 +1）："+
+      (ss.ups||[]).map(u=>esc(u.cost)).join(" / ")+" 银钱，至多 "+(ss.base+(ss.ups||[]).length)+" 门。</li></ul>"));
+  }
   const fbar = el("div","filters");
   const inp = el("input"); inp.placeholder="搜索功法/升级/进化效果（如：弹射、暴击、中毒…）";
   if(query.q) inp.value = query.q;
@@ -643,7 +653,10 @@ function buildEquipLink(id, name){
 function buildStars(n){ return n>0 ? "<span style='color:var(--gold)'>"+"★".repeat(n)+"</span><span style='color:var(--text-faint)'>"+"☆".repeat(3-n)+"</span>" : "—"; }
 
 /* ---------------- 装备 ---------------- */
-const RARITY_CLS = {"凡品":"r1","奇品":"r2","极品":"r3","绝品":"r4"};
+const RARITY_CLS = {"凡品":"r1","奇品":"r2","极品":"r3","绝品":"r4","神品":"r5"};
+// 神品=第 5 稀度（2026-11-30「神兵铸世」新增，高于绝品）
+const RAR_COLOR = {凡品:"r-common",奇品:"r-rare",极品:"r-epic",绝品:"r-legend",神品:"r-mythic"};
+const RAR_LIST = D.rarity_order && D.rarity_order.length>=5 ? [...D.rarity_order].reverse() : ["神品","绝品","极品","奇品","凡品"];
 // 特殊词条列：特效词条显示描述；数值词条显示初始档数值
 // （词条行后缀 Common/Rare/Epic/Legend 已对应该装备稀度，行内 Range=初始数值，T2/T3=升档值）
 function traitBestVal(t){ return t.range || t.range_t2 || t.range_t3 || ""; }
@@ -661,14 +674,14 @@ function fixedTraitsPlain(e){
 }
 function pgEquip(c, _arg, query){
   query = query||{};
-  pageHead(c,"装备图鉴","共 "+D.equipment.length+" 件 · 9 个部位 × 4 品阶 · 绝品在前 · 点击行查看词缀池");
+  pageHead(c,"装备图鉴","共 "+D.equipment.length+" 件 · 9 个部位 × 5 品阶 · 神品/绝品在前 · 点击行查看词缀池");
   const fbar = el("div","filters");
   const inp = el("input"); inp.placeholder="搜索装备…";
   if(query.q) inp.value = query.q;
   const slots = [...new Set(D.equipment.map(e=>e.slot))].sort();
   const selSlot = el("select"); selSlot.innerHTML="<option value=''>全部部位</option>"+slots.map(s=>"<option>"+esc(s)+"</option>").join("");
   if(query.slot) selSlot.value = query.slot;
-  const selRar = el("select"); selRar.innerHTML="<option value=''>全部品质</option>"+["凡品","奇品","极品","绝品"].map(s=>"<option>"+s+"</option>").join("");
+  const selRar = el("select"); selRar.innerHTML="<option value=''>全部品质</option>"+RAR_LIST.map(s=>"<option>"+s+"</option>").join("");
   if(query.rar) selRar.value = query.rar;
   const selSort = el("select"); selSort.innerHTML="<option value=''>默认排序</option><option value='price'>按基准价</option><option value='rar'>按品质</option>";
   if(query.sort) selSort.value = query.sort;
@@ -702,7 +715,7 @@ function pgEquip(c, _arg, query){
   c.appendChild(chipBar);
   const note = el("div","count-note"); c.appendChild(note);
   const wrap = el("div","colwrap"); c.appendChild(wrap);
-  const RAR_ORDER = {"绝品":1,"极品":2,"奇品":3,"凡品":4};
+  const RAR_ORDER = Object.fromEntries(RAR_LIST.map((r,i)=>[r,i]));   // 神品0 … 凡品4：升序排序=高稀度在前
   function render(){
     const q=inp.value.trim().toLowerCase(), ss=selSlot.value, sr=selRar.value, fx=selFx.value;
     let list = D.equipment.filter(e=>(!ss||e.slot===ss)&&(!sr||e.rarity===sr)&&
@@ -710,13 +723,13 @@ function pgEquip(c, _arg, query){
       (!activeBD.size||![...activeBD].some(tag=>!(bdMap.get(e.id)||new Set()).has(tag)))&&
       (!q||(e.name+e.desc+(e.name_en||"")+(e.fixed_traits||[]).map(t=>(t.name||"")+(t.prop||"")).join("")).toLowerCase().includes(q)));
     if(selSort.value==="price") list=[...list].sort((a,b)=>(parseFloat(b.price)||0)-(parseFloat(a.price)||0));
-    else if(selSort.value==="rar") list=[...list].sort((a,b)=>(RAR_ORDER[a.rarity]||9)-(RAR_ORDER[b.rarity]||9)||(parseFloat(b.price)||0)-(parseFloat(a.price)||0));
-    else list=[...list].sort((a,b)=>(RAR_ORDER[a.rarity]||9)-(RAR_ORDER[b.rarity]||9)||a.slot.localeCompare(b.slot,"zh")||a.name.localeCompare(b.name,"zh"));
+    else if(selSort.value==="rar") list=[...list].sort((a,b)=>(RAR_ORDER[a.rarity]??9)-(RAR_ORDER[b.rarity]??9)||(parseFloat(b.price)||0)-(parseFloat(a.price)||0));
+    else list=[...list].sort((a,b)=>(RAR_ORDER[a.rarity]??9)-(RAR_ORDER[b.rarity]??9)||a.slot.localeCompare(b.slot,"zh")||a.name.localeCompare(b.name,"zh"));
     note.textContent="共 "+list.length+" 件"+(activeBD.size?" · 流派："+[...activeBD].join(" + "):"")+(fx==="1"?" · 仅带特效":"");
     const tb = el("table","tb");
     tb.innerHTML="<tr><th>名称</th><th>部位</th><th>品质</th><th>基准价</th><th>固有词缀</th><th>特殊词条</th></tr>"+
       list.map(e=>"<tr data-id='"+esc(e.id)+"' style='cursor:pointer'>"+
-        "<td style='color:var(--"+({凡品:"r-common",奇品:"r-rare",极品:"r-epic",绝品:"r-legend"})[e.rarity]+")'>"+
+        "<td style='color:var(--"+(RAR_COLOR[e.rarity]||"r-common")+")'>"+
         (e.icon?"<img class='tb-icon' src='"+imgSrc(e.icon)+"' alt=''>":"")+esc(e.name)+"</td>"+
         "<td>"+esc(e.slot)+"</td><td><span class='badge "+(RARITY_CLS[e.rarity]||"")+"'>"+esc(e.rarity)+"</span></td>"+
         "<td>"+esc(e.price||"")+"</td><td>"+(e.fixed_traits||[]).length+"</td>"+
@@ -735,7 +748,7 @@ function pgEquipDetail(c, id){
   const eqDraws=(e.random_trait_pools||[]).reduce((a,p)=>a+(+p.count||0),0);
   const eqTotal=(e.fixed_traits||[]).length+eqDraws;
   c.appendChild(el("div","skill-head",(e.icon?"<img class='eq-bigicon' src='"+imgSrc(e.icon)+"' alt=''>":"")+
-    "<h2 style='color:var(--"+({凡品:"r-common",奇品:"r-rare",极品:"r-epic",绝品:"r-legend"})[e.rarity]+")'>"+esc(e.name)+"</h2>"+
+    "<h2 style='color:var(--"+(RAR_COLOR[e.rarity]||"r-common")+")'>"+esc(e.name)+"</h2>"+
     "<span class='badge "+(RARITY_CLS[e.rarity]||"")+"'>"+esc(e.rarity)+"</span><span class='badge'>"+esc(e.slot)+"</span><span class='badge'>基准价 "+esc(e.price||"?")+"</span>"+
     "<span class='badge r1'>共 "+eqTotal+" 条词条（固有 "+(e.fixed_traits||[]).length+" · 随机抽 "+eqDraws+"）</span>"));
   const p = el("div","panel","<p>"+rich(e.desc)+"</p>"); c.appendChild(p);
@@ -841,8 +854,9 @@ function pgPets(c){
     "<ul style='color:var(--text-dim);padding-left:18px;line-height:2'>"+
     "<li><b style='color:var(--gold)'>灵侍宠物</b>：灵侍升至 <b>3 级</b>后随行参战（小比噶形态），持续提供被动加成，并随灵侍等级进化技能</li>"+
     "<li><b style='color:var(--gold)'>特殊宛渠之民</b>（不可携带、特性自动进场）：响当当 / 促织娘等，从<b>英豪级宛渠之民</b>获取池产出（宛渠之民稀有度三档：凡人 600 / 奇人 300 / 英豪 100；英豪池内二者权重 40 vs 门派英豪各 60）；全部特长见「局外远航」页的特长全鉴</li>"+
+    "<li><b style='color:var(--gold)'>装备召唤的特殊灵侍</b>：蝶母之灵——装备神品宝物「蝶母古银」后进场（多个不叠加）；神品武器「求凰」还会额外带入 2 只你等级最高的其他灵侍</li>"+
     "<li>宠物基础属性一致：生命 75 · 移速 8（比玩家 5.75 快）· 暴击 5%</li>"+
-    "<li>相关强化：万幻蝉露（宠物≤2只时伤害+25%）、九色菩提露（每只宠物提供增伤）、紫霞光环（灵侍和宠物获3倍层数）、玄质天赋·五-1、属性「灵侍伤害/灵侍技能冷却」</li>"+
+    "<li>相关强化：金母蟠桃露（灵侍所有伤害 ×1.3）、紫霞光环（灵侍和宠物获3倍层数）、玄质天赋·五-1、属性「灵侍伤害/灵侍技能冷却」</li>"+
     "</ul>");
   c.appendChild(intro);
   const g = el("div","grid g2");
@@ -955,6 +969,6 @@ document.addEventListener("click", e=>{
 });
 route();
 </script>
-<script src="planner.js?v=20261102b"></script>
+<script src="planner.js?v=20261130"></script>
 </body>
 </html>

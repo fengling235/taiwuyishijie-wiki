@@ -17,7 +17,7 @@ const CLEAN_EQUIP = D.equipment;
  
 const SLOT_ORDER = ["武器", "护甲", "冠饰", "护手", "护足", "宝物", "宝物 2", "戒指", "手镯", "代步"];
 const SLOT_CAT = s => (s === "宝物 2" ? "宝物" : s);
-const RAR_ORDER = {"凡品": 0, "奇品": 1, "极品": 2, "绝品": 3};
+const RAR_ORDER = {"凡品": 0, "奇品": 1, "极品": 2, "绝品": 3, "神品": 4};   // 神品=第5稀度（2026-11-30）
 const TRAIT_BY_ID = new Map(D.traits.map(t => [t.id, t]));
 /* 数值词条（有属性名+数值区间的）按展示文本建索引——总览合计用 */
 const TRAIT_BY_NAME = new Map(D.traits.filter(t => t.prop && t.range).map(t => [t.name, t]));
@@ -381,8 +381,7 @@ const PL_PCT_KEY = /Percent|Chance|Rate|Reduction|Multiply|Critical|ExtraArea|Pe
 function plIsPctKey(key){ return PL_PCT_KEY.test(key || ""); }
 
  
-/* 独立乘区字段：值=乘数本身（素女天音 U1L3=1.2 即 ×1.2，文案写 1.25 虚标），
-   槽聚合 (值+1) 连乘——展示 ×N、多来源连乘，不并入百分比加法池 */
+ 
 const PL_MULT_KEY = /^Skill_DamageMultiply$/;
 function isMultKey(key){ return PL_MULT_KEY.test(key || ""); }
 function fmtGainVal(d, v){
@@ -431,7 +430,7 @@ function skillGlobalByBranch(s){
                       v: isMultKey(d.key) ? 1 : 0, txt };
           acc.set(k, e); }
         const v = parseFloat(d.value);
-        if(!isNaN(v)) e.v = isMultKey(d.key) ? e.v * v : e.v + v;
+        if(!isNaN(v)) e.v = isMultKey(d.key) ? e.v * (1 + v) : e.v + v;   // 乘区：连乘 (1+值)
         if(d.depend) e.depend = d.depend;
       });
       BUFF_KINDS.forEach(kk => {
@@ -1350,7 +1349,7 @@ function openPetModal(){
 }
 
 /* ---- 装备区与装备选择弹窗 ---- */
-const RAR_CLS = { "凡品": "r1", "奇品": "r2", "极品": "r3", "绝品": "r4" };
+const RAR_CLS = { "凡品": "r1", "奇品": "r2", "极品": "r3", "绝品": "r4", "神品": "r5" };
 
 function renderEquips(c){
   c.appendChild(el("div", "sec-title", "⑤ 装备（9 部位 · 宝物可装 2 件 · 选装备时可直接勾选目标词条）"));
@@ -1598,7 +1597,7 @@ function openEquipModal(slot){
             picks: prev ? JSON.parse(JSON.stringify(prev.picks || {})) : {} };
   const inp = el("input"); inp.placeholder = "搜索装备名 / 固有词条…";
   const rar = el("select");
-  rar.innerHTML = "<option value=''>全部品阶</option>" + ["凡品", "奇品", "极品", "绝品"].map(r => "<option>" + r + "</option>").join("");
+  rar.innerHTML = "<option value=''>全部品阶</option>" + ["神品", "凡品", "奇品", "极品", "绝品"].map(r => "<option>" + r + "</option>").join("");
   sh.head.insertBefore(inp, sh.head.lastChild);
   sh.head.insertBefore(rar, sh.head.lastChild);
 
@@ -2467,7 +2466,7 @@ const IMG = {
   bg: "#14100c", panel: "#221c15", panel2: "#2a231a", line: "#3a3125",
   gold: "#c9a86a", goldDim: "#8f7a52", red: "#de5a4e", green: "#7ec97e",
   text: "#e8e0d0", dim: "#a89c86", faint: "#6e6452",
-  rar: { "凡品": "#9aa7b5", "奇品": "#5fa8d6", "极品": "#b07fe0", "绝品": "#e0a94a" }
+  rar: { "凡品": "#9aa7b5", "奇品": "#5fa8d6", "极品": "#b07fe0", "绝品": "#e0a94a", "神品": "#ff5f6d" }
 };
 const FONT = '"Noto Serif SC","Source Han Serif SC","Songti SC",SimSun,serif';
 const EXPORT_SCALE = 2;   // 分享图 2x 超采样导出（高分屏/放大查看不发糊）
