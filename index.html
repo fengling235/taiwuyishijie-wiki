@@ -66,6 +66,7 @@ table.tb th{color:var(--gold-dim);text-align:left;font-weight:500;padding:7px 10
 table.tb td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 td.fx-cell{max-width:400px;font-size:12px;line-height:1.55}
 table.tb tr:hover td{background:#c9a86a08}
+table.tb.dense th,table.tb.dense td{padding:3px 10px}
 .badge{display:inline-block;padding:0 7px;border-radius:4px;font-size:12px;line-height:20px;
   border:1px solid var(--line2);color:var(--text-dim);margin:1px 2px 1px 0;white-space:nowrap}
 .badge.r1{color:var(--r-common);border-color:var(--r-common)}
@@ -269,7 +270,7 @@ details.rawdata summary:hover{color:var(--gold)}
     <div id="content"></div>
   </main>
 </div>
-<script src="data.js?v=20261130"></script>
+<script src="data.js?v=20261204"></script>
 <script>
 "use strict";
 const D = WIKI_DATA;
@@ -478,8 +479,8 @@ function pgSkills(c, _arg, query){
     const ss = D.skill_seal;
     c.appendChild(el("div","panel","<div class='sec-title' style='margin-top:0'>功法封印（屏蔽）</div>"+
       "<ul style='color:var(--text-dim);padding-left:18px;line-height:2;margin:0'>"+
-      "<li>解锁 <b style='color:var(--gold)'>"+esc(ss.unlock_chars)+" 个角色</b>后开启；被封印的功法不会再出现在战斗内的升级候选里。</li>"+
-      "<li>基础可封印 <b style='color:var(--gold)'>"+esc(ss.base)+" 门</b>，可在局外花银钱扩容 "+(ss.ups||[]).length+" 次（每次上限 +1）："+
+      "<li>解锁 <b style='color:var(--gold)'>"+esc(ss.unlock_chars)+" 个角色</b>后开启；被封印的功法不再作为新功法出现在战斗内的三选一里（已学会的照常出进阶选项），联机时各用各的名单。</li>"+
+      "<li>可封印上限<b>按角色分别计算</b>：基础 <b style='color:var(--gold)'>"+esc(ss.base)+" 门</b>；可花银钱扩容 "+(ss.ups||[]).length+" 次（每次上限 +1，扩容等级全账号共享）："+
       (ss.ups||[]).map(u=>esc(u.cost)).join(" / ")+" 银钱，至多 "+(ss.base+(ss.ups||[]).length)+" 门。</li></ul>"));
   }
   const fbar = el("div","filters");
@@ -969,6 +970,6 @@ document.addEventListener("click", e=>{
 });
 route();
 </script>
-<script src="planner.js?v=20261130"></script>
+<script src="planner.js?v=20261130b"></script>
 </body>
 </html>
